@@ -1,0 +1,25 @@
+**Parallax is trained and embedded in [agent.js](./agent.js).** The module is dependency-free and browser-compatible.
+
+- **Architecture:** Shared 32→8→1 residual MLP with eight movement choices and two aiming heads.
+- **Algorithm:** Rollout regression, hindsight aiming, Adam optimization, and historical self-play.
+- **Trainable parameters:** 325.
+- **Embedded checkpoint:** 1,500 training episodes.
+
+### 500-episode benchmark
+
+| Metric | Untrained | Retrained |
+|---|---:|---:|
+| Left-spawn wins | 0/24 | 24/24 |
+| Right-spawn wins | 0/24 | 24/24 |
+| Average damage | 22.5 | 98.3 |
+| Shot accuracy | 20.6% | 30.0% |
+| Dodges per match | 0.13 | 13.21 |
+| Average reward | −127.25 | 161.75 |
+
+Training completed in **2.49 seconds**, averaging **4.98 ms per episode**.
+
+The embedded network also won all 48 held-out matches.
+
+Average inference was **0.017 ms**. The strict per-tick limit was occasionally exceeded, with 12 of 20,332 calls exceeding 0.3 ms and a peak of 0.93 ms.
+
+The reproducible verification script is available in [verify.mjs](./verify.mjs). Tournament performance against the independent rival remains untested.

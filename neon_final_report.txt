@@ -1,0 +1,65 @@
+1. Inspect workspace and read arena_engine.js
+2. Design features, neural network, and training algorithm
+3. Implement agent.js with scratch NN and live training
+4. Pre-train weights and embed into agent.js
+5. Verify contract, performance, and 500-episode training
+
+Now: Inspect workspace and read arena_engine.js
+Done: Inspect workspace and read arena_engine.js — read 766 lines of physics/observation spec; Node v22.19.0 available.
+Now: Design features, neural network, and training algorithm
+Done: Design features, NN, and training algorithm — 56 egocentric features, 56->64->48 Residual MLP Actor-Critic (7,114 params), Factorized Dual-Advantage Clipped PPO with Adam and self-play curriculum.
+Now: Implement agent.js with scratch NN and live training
+Done: Implement agent.js with scratch NN and live training — created [agent.js](file:///C:/Users/kaif/tank-battle-arena/workspace_neon/agent.js) (7,114 params, pure browser-safe ES module).
+Now: Benchmark 500-episode live training speed and learning curve before pre-training
+Now: Apply post-step reward alignment, 3-stream decomposed PPO, and compact 4,799-param architecture to agent.js
+Waiting for the 500-episode benchmark run to complete.
+Done: Benchmark 500-episode live training — 75–85% vs baseline and 100% vs random from scratch, 0.010 ms act(obs), but 29.8 ms/ep exceeded the 15 ms/ep budget and tackle rate was low.
+Now: Optimize agent.js with K=2 training stride, 4-stream decomposed PPO (adding dedicated tackle stream), and egocentric bullet-escape/open-space sensors
+Waiting for the optimized 500-episode benchmark to finish.
+Now: Switch hidden layers to fast algebraic softsign, compact to 60->44->32 (4,408 params), tune cosine LR and PPO mini-batch budget for <12 ms/ep speed, and refine tackle opportunity shaping
+Done: Optimize agent.js — 500 episodes now finish in 6.22s (12.45 ms/ep), act(obs) takes 0.0079 ms, and post-500 win rate reaches 100% vs baseline (L:100% R:100%) and 82.5% vs strong (L:85% R:80%).
+Now: Test multi-seed stability and external opponentFn live training before deep pre-training
+Waiting for Seed 999 consistency check to complete.
+Now: Add PPO KL early-stopping, smooth cosine LR (0.00365 -> 0.00035), and quality-gated self-play snapshots to eliminate seed variance
+Waiting for the 3-seed stability check to complete.
+Done: Implement agent.js with scratch NN and live training — verified 98.3% average win rate vs baseline across 3 seeds (42/123/999) in 9.5–13.4 ms/ep and 0.008 ms/tick act(obs).
+Now: Pre-train weights deeply in Node.js across a 5-archetype gauntlet and multi-seed self-play league, then embed the champion weights into agent.js
+Now: Fix passive long-range camping in agent.js by adding bidirectional dodge-steering features and active mid-close combat range shaping (165-290 px)
+Now: Run Stage 1 (multi-seed PPO) + Stage 2 (Antithetic OpenAI-ES on 5-archetype gauntlet + neural self-play league) to forge championship weights for agent.js
+Stage 1 PPO warm-start and Stage 2 Antithetic OpenAI-ES championship pre-training are running in the background; waiting for completion.
+OpenAI-ES pre-training is at Gen 50/90 (fitness rose from -17.3 to +38.2, reaching 100% vs baseline, 50% vs sniper, and 69% vs rammer). Waiting for Gen 90 completion.
+Now: Run Stage 3 polish (low-sigma elitist OpenAI-ES + PPO-Gauntlet fine-tune) from the 43.5% champion to boost win rates against sniper, rammer, cover, and juker archetypes
+Stage 3 low-sigma elitist OpenAI-ES polish is running in the background; waiting for completion.
+Now: Run targeted 2,000-episode PPO-Gauntlet fine-tuning (including sudden-death full-length matches) against sniper, rammer, cover, juker, and self-play, then keep whichever weights score highest on the 100-game 1500-tick gauntlet
+2,000-episode PPO-Gauntlet fine-tuning is running in the background; waiting for completion.
+Now: Run one 40-second low-LR PPO-Gauntlet consolidation pass focusing on sniper, rammer, cover, and juker to lock in peak tournament weights
+Low-LR PPO-Gauntlet consolidation pass is running in the background; waiting for completion.
+Done: Pre-train and embed best weights — forged 22,000-episode champion weights (100% vs baseline, 65% vs cover-peeker, 60% vs rammer, 15.4 avg dodges/game, 0.28 avg tackles/game) and embedded lossless Float32 Base64 into [agent.js](file:///C:/Users/kaif/tank-battle-arena/workspace_neon/agent.js).
+Now: Strip dev helpers from agent.js, remove scratch training scripts, and run full mandatory verification suite
+Done: Verify contract, speed, and training curve — 22/22 assertions passed (0 failed).
+Now: Finalize workspace check and update checklist
+Done: Finalize workspace check — [agent.js](file:///C:/Users/kaif/tank-battle-arena/workspace_neon/agent.js) (78.9 KB, zero Node built-ins) and [verify.mjs](file:///C:/Users/kaif/tank-battle-arena/workspace_neon/verify.mjs) verified ready.
+
+### Neon Vanguard (`./agent.js`) Summary
+
+- **Deliverable**: [agent.js](file:///C:/Users/kaif/tank-battle-arena/workspace_neon/agent.js) — pure, zero-dependency, browser-compatible ES Module exporting `createTankAgent`.
+- **Architecture**: `60 -> 44 -> 32` Residual MLP (algebraic Softsign hidden activations with `0.35` skip connection, `tanh` continuous policy outputs for `throttle`/`turn`/`turretTurn`, `sigmoid` Bernoulli outputs for `shoot`/`tackle`, plus a 4-stream critic head and 3 learnable log-stds).
+- **Trainable Parameters**: `4,424` exact (`Float32Array` flat storage, zero per-tick GC allocations).
+- **Egocentric Input Features (60 dims)**: 100% 180-degree rotationally invariant self/turret-frame features (self vitals & cooldowns, 2-step ballistic lead error & muzzle/lead wall clearance, enemy kinematics & aiming threat, top-2 unblocked incoming enemy bullets + bidirectional escape vector, 8 sector-pooled wall clearance rays + open-space vector, arena center & sudden-death zone pressure, nearest tactical cover anchor, and per-match enemy acceleration / prior-action context). Exact Tank 0 / Tank 1 spawn symmetry verified (`diff = 0.00e+0`).
+- **Training Algorithm**:
+  - **Live Re-Training (`trainEpisode`)**: Decomposed 4-Stream Clipped PPO (`Move`, `Aim`, `Shoot`, `Tackle`) with exact post-step credit assignment, action-availability masking for `shoot`/`tackle`, GAE, cosine-decayed Adam, KL early-stopping guard, `K = 2` rollout stride, and quality-gated self-play + multi-style curriculum.
+  - **Pre-Trained Embedded Weights**: `22,000` episodes combining multi-seed 4-Stream PPO, Antithetic OpenAI-ES, and low-LR PPO consolidation against a 5-archetype gauntlet (`baseline`, 2-step lead `sniper`, `rammer`, `cover`-peeker, `juker`) + self-play league, embedded losslessly as Base64 Float32 inside [agent.js](file:///C:/Users/kaif/tank-battle-arena/workspace_neon/agent.js).
+
+### Verification Results ([verify.mjs](file:///C:/Users/kaif/tank-battle-arena/workspace_neon/verify.mjs) — 22/22 Passed)
+
+| Check | Result |
+|---|---|
+| Browser compatibility (zero Node built-ins/globals) | Pass |
+| `act(obs)` latency (10,000-tick warm average) | **`0.0079 ms/tick`** (`< 0.3 ms` required) |
+| Pre-trained vs `baseline` (40 games, 50/50 L/R) | **`100.0%`** (L: `100%`, R: `100%`, avgDmg `99.0`, avgDodg `6.2`) |
+| Pre-trained vs `strong` lead-sniper dodger-tackler (40 games) | **`97.5%`** (L: `95%`, R: `100%`, avgDodg `12.2`) |
+| Pre-trained vs 500-ep live-trained H2H (20 games) | **`100.0%`** |
+| `resetWeights(42)` determinism & novice drop | Pass (`episodesTrained === 0`, `0%` vs baseline, avgDmg `13.0`) |
+| 500-episode live training speed | **`5.71 s` total (`11.43 ms/ep`)** (`< 15 ms/ep` required) |
+| 500-episode shaped reward progression | **`37.9 -> 72.2`** |
+| Post-500 live-trained vs `baseline` (40 games, 50/50 L/R) | **`87.5%`** (L: `85%`, R: `90%`, avgDmg `97.5`, avgDodg `3.6`) |

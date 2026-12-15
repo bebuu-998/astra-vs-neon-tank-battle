@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Astra vs Neon — Neural Tank Battle</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Minimal Top Scoreboard & Match Series Bar -->
+    <header class="hud-bar">
+      <!-- White Tank: Astra -->
+      <div class="fighter-hud fighter-astra">
+        <div class="tank-badge badge-white" aria-hidden="true">
+          <span class="badge-barrel"></span>
+        </div>
+        <div class="fighter-meta">
+          <div class="fighter-title-row">
+            <span class="fighter-name">Astra</span>
+            <span class="ep-pill" id="astra-ep-pill">0 EP</span>
+          </div>
+          <div class="hp-track">
+            <div class="hp-fill hp-fill-white" id="astra-hp-fill" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Minimal Center "Who wins?" + Score + Total Matches -->
+      <div class="center-hud">
+        <div class="who-wins-row">
+          <span class="who-wins-title" id="top-winner-label">Who wins?</span>
+          <span class="series-progress" id="round-chip">1 / 5</span>
+        </div>
+
+        <div class="score-line">
+          <span class="score-num score-astra" id="astra-wins">0</span>
+          <span class="score-sep">–</span>
+          <span class="score-num score-neon" id="neon-wins">0</span>
+        </div>
+
+        <div class="control-row">
+          <label class="matches-picker" for="input-total-matches">
+            <span>Matches</span>
+            <input id="input-total-matches" type="number" min="1" max="99" value="5" />
+          </label>
+          <button id="btn-start-battle" class="btn btn-primary" type="button">Pause</button>
+          <button id="btn-reset-round" class="btn btn-ghost" type="button">Restart</button>
+          <button id="btn-open-settings" class="btn btn-accent" type="button">Train</button>
+        </div>
+      </div>
+
+      <!-- Blue Tank: Neon -->
+      <div class="fighter-hud fighter-neon">
+        <div class="fighter-meta fighter-meta-right">
+          <div class="fighter-title-row fighter-title-right">
+            <span class="ep-pill ep-pill-blue" id="neon-ep-pill">0 EP</span>
+            <span class="fighter-name fighter-name-blue">Neon</span>
+          </div>
+          <div class="hp-track">
+            <div class="hp-fill hp-fill-blue" id="neon-hp-fill" style="width: 100%"></div>
+          </div>
+        </div>
+        <div class="tank-badge badge-blue" aria-hidden="true">
+          <span class="badge-barrel badge-barrel-left"></span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Single Shared Pixel Tank Playground -->
+    <main class="arena-stage">
+      <div class="canvas-frame">
+        <canvas id="arena-canvas" width="960" height="600"></canvas>
+
+        <!-- Minimal Flash Pill Between Auto-Matches -->
+        <div id="round-toast" class="round-toast hidden">
+          <span id="round-toast-name">Astra</span>
+          <span class="toast-score" id="round-toast-score">1 – 0</span>
+        </div>
+
+        <!-- Minimal Series Winner Card (Only shown after all N matches finish) -->
+        <div id="winner-banner" class="winner-banner hidden">
+          <div class="winner-card">
+            <div class="winner-headline" id="winner-headline">Astra</div>
+            <div class="winner-score" id="winner-score">3 – 2</div>
+            <div class="winner-actions">
+              <button id="btn-next-round" class="btn btn-primary" type="button">Play Again</button>
+              <button id="btn-banner-train" class="btn btn-ghost" type="button">Train</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Compact Minimal Footer Strip -->
+    <footer class="telemetry-strip">
+      <section class="tele-card">
+        <div class="tele-header">
+          <span class="tele-dot dot-white"></span>
+          <strong id="astra-arch-title">Astra</strong>
+          <code class="sha-tag" id="astra-sha">sha256: --</code>
+        </div>
+        <div class="output-meters" id="astra-meters">
+          <div class="meter-item"><span>DRV</span><div class="m-bar"><i id="a-m-thr"></i></div></div>
+          <div class="meter-item"><span>HUL</span><div class="m-bar"><i id="a-m-trn"></i></div></div>
+          <div class="meter-item"><span>AIM</span><div class="m-bar"><i id="a-m-aim"></i></div></div>
+          <div class="meter-flag" id="a-f-fire">FIRE</div>
+          <div class="meter-flag" id="a-f-tackle">TACKLE</div>
+        </div>
+      </section>
+
+      <section class="tele-center">
+        <div class="feed-top">
+          <span class="feed-title" id="clock-readout">25.0s</span>
+          <div class="speed-pills">
+            <button class="speed-btn active" data-speed="1" type="button">1x</button>
+            <button class="speed-btn" data-speed="1.5" type="button">1.5x</button>
+            <button class="speed-btn" data-speed="2" type="button">2x</button>
+            <button id="btn-reload-agents" class="speed-btn" type="button" title="Reload untouched agent.js modules">Reload</button>
+          </div>
+        </div>
+        <div class="event-log" id="event-log">Ready</div>
+      </section>
+
+      <section class="tele-card tele-card-right">
+        <div class="tele-header">
+          <span class="tele-dot dot-blue"></span>
+          <strong id="neon-arch-title">Neon</strong>
+          <code class="sha-tag" id="neon-sha">sha256: --</code>
+        </div>
+        <div class="output-meters" id="neon-meters">
+          <div class="meter-item"><span>DRV</span><div class="m-bar"><i id="n-m-thr"></i></div></div>
+          <div class="meter-item"><span>HUL</span><div class="m-bar"><i id="n-m-trn"></i></div></div>
+          <div class="meter-item"><span>AIM</span><div class="m-bar"><i id="n-m-aim"></i></div></div>
+          <div class="meter-flag" id="n-f-fire">FIRE</div>
+          <div class="meter-flag" id="n-f-tackle">TACKLE</div>
+        </div>
+      </section>
+    </footer>
+  </div>
+
+  <!-- Settings & Custom Neural Training Modal -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div>
+          <h2 id="settings-title">Train Neural Networks</h2>
+          <p class="modal-sub">Set custom training game counts for each untouched neural network.</p>
+        </div>
+        <button id="btn-close-settings" class="btn-icon" type="button" aria-label="Close settings">&times;</button>
+      </div>
+
+      <div class="settings-grid">
+        <div class="setting-box box-astra">
+          <label for="input-astra-games" class="setting-label">Astra (White) — Training Games</label>
+          <input id="input-astra-games" class="num-input" type="number" min="0" max="10000" step="50" value="500" />
+          <div class="preset-row">
+            <button type="button" class="preset-btn" data-target="input-astra-games" data-val="0">0</button>
+            <button type="button" class="preset-btn" data-target="input-astra-games" data-val="100">100</button>
+            <button type="button" class="preset-btn" data-target="input-astra-games" data-val="500">500</button>
+            <button type="button" class="preset-btn" data-target="input-astra-games" data-val="1000">1000</button>
+            <button type="button" class="preset-btn" data-target="input-astra-games" data-val="2000">2000</button>
+          </div>
+          <div class="arch-note" id="modal-astra-info">--</div>
+        </div>
+
+        <div class="setting-box box-neon">
+          <label for="input-neon-games" class="setting-label">Neon (Blue) — Training Games</label>
+          <input id="input-neon-games" class="num-input" type="number" min="0" max="10000" step="50" value="500" />
+          <div class="preset-row">
+            <button type="button" class="preset-btn" data-target="input-neon-games" data-val="0">0</button>
+            <button type="button" class="preset-btn" data-target="input-neon-games" data-val="100">100</button>
+            <button type="button" class="preset-btn" data-target="input-neon-games" data-val="500">500</button>
+            <button type="button" class="preset-btn" data-target="input-neon-games" data-val="1000">1000</button>
+            <button type="button" class="preset-btn" data-target="input-neon-games" data-val="2000">2000</button>
+          </div>
+          <div class="arch-note" id="modal-neon-info">--</div>
+        </div>
+      </div>
+
+      <div class="options-row">
+        <div class="option-field">
+          <label for="select-weight-mode" class="setting-label">Weight Mode</label>
+          <select id="select-weight-mode" class="select-input">
+            <option value="scratch" selected>Train from Scratch (Reset to 0 first)</option>
+            <option value="continue">Continue Training (+Add games)</option>
+          </select>
+        </div>
+
+        <div class="option-field">
+          <label for="select-sparring-mode" class="setting-label">Training Mode</label>
+          <select id="select-sparring-mode" class="select-input">
+            <option value="independent" selected>Independent Self-Play</option>
+            <option value="head2head">Direct Head-to-Head Sparring</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-restore-pretrained" class="btn btn-ghost" type="button">Pre-trained Weights</button>
+        <div class="modal-actions-right">
+          <button id="btn-untrained-zero" class="btn btn-ghost" type="button">Reset to 0</button>
+          <button id="btn-run-training" class="btn btn-primary btn-lg" type="button">Train &amp; Auto-Start</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Animated Neural Network Training Loading Screen -->
+  <div id="training-overlay" class="training-overlay hidden" role="status" aria-live="polite">
+    <div class="training-card">
+      <div class="training-top">
+        <div>
+          <div class="training-eyebrow" id="train-status-badge">NEURAL TRAINING</div>
+          <h2 class="training-headline" id="train-headline">Training from scratch...</h2>
+        </div>
+        <div class="train-speed-box">
+          <span class="speed-val" id="train-eps-sec">0</span>
+          <span class="speed-unit">GAMES / SEC</span>
+        </div>
+      </div>
+
+      <canvas id="training-viz-canvas" width="820" height="210"></canvas>
+
+      <div class="train-columns">
+        <div class="train-agent-box">
+          <div class="train-agent-head">
+            <span class="t-name">Astra</span>
+            <span class="t-count" id="train-astra-count">0 / 500</span>
+          </div>
+          <div class="p-track">
+            <div class="p-fill p-fill-white" id="train-astra-bar" style="width: 0%"></div>
+          </div>
+          <div class="t-metrics">
+            <span>Win: <b id="t-a-win">0%</b></span>
+            <span>Reward: <b id="t-a-rew">0.0</b></span>
+            <span>Dodges: <b id="t-a-dod">0</b></span>
+            <span>Tackles: <b id="t-a-tac">0</b></span>
+          </div>
+        </div>
+
+        <div class="train-agent-box">
+          <div class="train-agent-head">
+            <span class="t-name t-name-blue">Neon</span>
+            <span class="t-count" id="train-neon-count">0 / 500</span>
+          </div>
+          <div class="p-track">
+            <div class="p-fill p-fill-blue" id="train-neon-bar" style="width: 0%"></div>
+          </div>
+          <div class="t-metrics">
+            <span>Win: <b id="t-n-win">0%</b></span>
+            <span>Reward: <b id="t-n-rew">0.0</b></span>
+            <span>Dodges: <b id="t-n-dod">0</b></span>
+            <span>Tackles: <b id="t-n-tac">0</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="training-footer">
+        <button id="btn-cancel-training" class="btn btn-ghost" type="button">Stop Early</button>
+        <button id="btn-finish-to-battle" class="btn btn-primary btn-lg hidden" type="button">Start Battle</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./dashboard.js"></script>
+</body>
+</html>
